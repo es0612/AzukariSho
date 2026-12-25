@@ -44,7 +44,7 @@ private struct AskDraftView: View {
                     } else {
                         Picker("だれの、どのお金？", selection: $flow.draft.certificateID) {
                             ForEach(flow.available) { certificate in
-                                Text("\(certificate.child)・\(certificate.giver)から（残り \(certificate.remaining.yen)）")
+                                Text("\(certificate.child)・\(certificate.giver)から\n残り \(certificate.remaining.yen)")
                                     .tag(Certificate.ID?.some(certificate.id))
                             }
                         }
@@ -70,7 +70,7 @@ private struct AskDraftView: View {
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) { handButton }
         }
-        .tint(.parent)
+        .tint(.parentAccent)
     }
 
     @ViewBuilder
@@ -85,6 +85,7 @@ private struct AskDraftView: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.parent)
             case .failure(let problem):
                 Text(problem.message)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -112,7 +113,8 @@ private struct AskingView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("\(request.certificate.child)さんへ　親から \(request.kind == .past ? "ほうこく" : "おねがい")")
                         .font(.subheadline.bold())
-                    Text(request.question)
+                    Text(request.question.keepingWords)
+                        .accessibilityLabel(request.question)
                         .font(.system(.largeTitle, design: .serif).bold())
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isHeadlineFocused)
@@ -141,6 +143,7 @@ private struct AskingView: View {
             Button { onReply(.talk) } label: {
                 Text(request.kind == .past ? "もっと ききたい" : "まって、はなしたい")
                     .font(.headline)
+                    .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .overlay {
@@ -168,7 +171,8 @@ private struct AnsweredView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("第\(request.certificate.id)号　\(request.certificate.giver)から")
                         .font(.subheadline.bold())
-                    Text(request.outcome(for: reply))
+                    Text(request.outcome(for: reply).keepingWords)
+                        .accessibilityLabel(request.outcome(for: reply))
                         .font(.system(.largeTitle, design: .serif).bold())
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isHeadlineFocused)
@@ -324,12 +328,12 @@ private extension AskRequest {
 
     func outcome(for reply: Reply) -> String {
         switch (kind, reply) {
-        case (.use, .sealed): "ありがとう。大事に 使うね"
+        case (.use, .sealed): "ありがとう。\n大事に 使うね"
         case (.past, .sealed): "きいて くれて ありがとう"
         case (.bank, .sealed): "銀行に 入れておくね"
-        case (.past, .talk): "記録は 残したよ。ふたりで 話そう"
-        case (.use, .talk): "まだ 使わないよ。ふたりで 話そう"
-        case (.bank, .talk): "まだ 入れないよ。ふたりで 話そう"
+        case (.past, .talk): "記録は 残したよ。\nふたりで 話そう"
+        case (.use, .talk): "まだ 使わないよ。\nふたりで 話そう"
+        case (.bank, .talk): "まだ 入れないよ。\nふたりで 話そう"
         }
     }
 
@@ -342,6 +346,15 @@ private extension AskRequest {
     /// 何も記録していないので、中身を直してもう一度聞ける。
     func canRevise(after reply: Reply) -> Bool {
         entry(for: reply, on: .now) == nil
+    }
+}
+
+private extension String {
+    /// 分かち書きの空白のところでだけ折り返すように、言葉の中の文字をつなぐ。1行に入らない長い言葉は途中で折り返す。
+    var keepingWords: String {
+        split(separator: " ", omittingEmptySubsequences: false)
+            .map { $0.map(String.init).joined(separator: "\u{2060}") }
+            .joined(separator: " ")
     }
 }
 

@@ -9,4 +9,10 @@ extension Color {
     static let ink = Color(red: 0.169, green: 0.082, blue: 0.071)
     /// 親が押すボタン。
     static let parent = Color(red: 0.114, green: 0.247, blue: 0.604)
+    /// 選択の印など。暗い背景では明るくする。
+    static let parentAccent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.765, green: 0.831, blue: 1, alpha: 1)
+            : UIColor(red: 0.114, green: 0.247, blue: 0.604, alpha: 1)
+    })
 }
