@@ -1,0 +1,62 @@
+# XcodeGen の設定。ここを直したら .github/workflows/xcodeproj.yml を手動で起動すると、
+# Mac が無くても app/AzukariSho.xcodeproj を作り直してテストを流し、同じブランチにコミットする。
+# 手元の Mac なら `cd app && xcodegen generate` でも同じものができる。
+name: AzukariSho
+options:
+  bundleIdPrefix: com.asapapalab
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: UUD4WPFJTD
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AzukariSho:
+    type: application
+    platform: iOS
+    sources:
+      - path: AzukariSho
+        type: syncedFolder
+      # XcodeGen は syncedFolder だけだと Resources の工程を作らないことがあり、アイコン（Assets.xcassets）が .app に入らない
+      # （RipiKin #14、2026-12-22）。フォルダの外のリソースを 1 つ書いて工程を作らせる（AzukariSho/ のリソースもその工程で入る）。
+      # 入ったかは AzukariShoTests/BundleResourcesTests.swift が守る。
+      - path: Resources/PrivacyInfo.xcprivacy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.asapapalab.AzukariSho
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: あずかり証
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+  AzukariShoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AzukariShoTests
+        type: syncedFolder
+    dependencies:
+      - target: AzukariSho
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.asapapalab.AzukariShoTests
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/AzukariSho.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AzukariSho
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  AzukariSho:
+    build:
+      targets:
+        AzukariSho: all
+        AzukariShoTests: [test]
+    test:
+      targets:
+        - AzukariShoTests
